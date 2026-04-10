@@ -9,7 +9,7 @@ from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 import os
 import json
@@ -40,12 +40,39 @@ jwt = JWTManager(app)
 db.init_app(app)
 
 # ═══════════════════════════════════════════════════════════
+# DATABASE INIT
+# ═══════════════════════════════════════════════════════════
+
+def init_db():
+    with app.app_context():
+        db.create_all()
+        
+        # Создать admin пользователя, если нет
+        if not User.query.filter_by(email='admin@shiftflow.com').first():
+            admin = User(
+                email='admin@shiftflow.com',
+                password_hash=generate_password_hash('admin123'),
+                full_name='Administrator',
+                role='admin',
+                is_active=True
+            )
+            db.session.add(admin)
+            db.session.commit()
+            print("✅ Created admin user: admin@shiftflow.com / admin123")
+        
+        print("✅ Database initialized!")
+
+# Инициализация при старте
+with app.app_context():
+    init_db()
+
+# ═══════════════════════════════════════════════════════════
 # DECORATORS
 # ═══════════════════════════════════════════════════════════
 
 def admin_required(fn):
     @wraps(fn)
-    @jwt_required()
+    @jwt_required(locations=["headers"])
     def wrapper(*args, **kwargs):
         current_user_id = get_jwt_identity()
         user = User.query.get(current_user_id)
@@ -56,7 +83,7 @@ def admin_required(fn):
 
 def manager_required(fn):
     @wraps(fn)
-    @jwt_required()
+    @jwt_required(locations=["headers"])
     def wrapper(*args, **kwargs):
         current_user_id = get_jwt_identity()
         user = User.query.get(current_user_id)
@@ -81,7 +108,7 @@ def login():
         return jsonify({'error': 'Invalid credentials'}), 401
     
     # Update last login
-    user.last_login = datetime.utcnow()
+    user.last_login = datetime.now(timezone.utc)
     db.session.commit()
     
     access_token = create_access_token(identity=user.id)
@@ -92,7 +119,7 @@ def login():
     })
 
 @app.route('/api/auth/me', methods=['GET'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def get_current_user():
     current_user_id = get_jwt_identity()
     user = User.query.get_or_404(current_user_id)
@@ -147,7 +174,7 @@ def create_user():
         avatar_url=data.get('avatar_url')
     )
     db.session.add(user)
-    db.session.flush()  # Get user.id without committing
+    db.session.flush()
     
     # Create employee record if role is employee or manager
     if data['role'] in ['employee', 'manager']:
@@ -169,7 +196,7 @@ def create_user():
 @admin_required
 def delete_user(user_id):
     user = User.query.get_or_404(user_id)
-    user.is_active = False  # Soft delete
+    user.is_active = False
     db.session.commit()
     return jsonify({'message': 'User deactivated'})
 
@@ -178,7 +205,7 @@ def delete_user(user_id):
 # ═══════════════════════════════════════════════════════════
 
 @app.route('/api/departments', methods=['GET'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def get_departments():
     depts = Department.query.all()
     return jsonify([d.to_dict() for d in depts])
@@ -201,7 +228,7 @@ def create_department():
 # ═══════════════════════════════════════════════════════════
 
 @app.route('/api/shifts', methods=['GET'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def get_shifts():
     current_user_id = get_jwt_identity()
     user = User.query.get(current_user_id)
@@ -217,10 +244,8 @@ def get_shifts():
     
     # Role-based filtering
     if user.role == 'employee':
-        # Employees see only their own shifts
         query = query.filter_by(user_id=user.id)
     elif user.role == 'manager':
-        # Managers see shifts from their department
         manager_emp = Employee.query.filter_by(user_id=user.id).first()
         if manager_emp and manager_emp.department_id:
             query = query.filter_by(department_id=manager_emp.department_id)
@@ -241,7 +266,7 @@ def get_shifts():
     return jsonify([s.to_dict() for s in shifts])
 
 @app.route('/api/shifts', methods=['POST'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def create_shift():
     current_user_id = get_jwt_identity()
     user = User.query.get(current_user_id)
@@ -304,7 +329,7 @@ def create_shift():
     return jsonify(shift.to_dict()), 201
 
 @app.route('/api/shifts/<int:shift_id>', methods=['PUT'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def update_shift(shift_id):
     current_user_id = get_jwt_identity()
     user = User.query.get(current_user_id)
@@ -328,7 +353,7 @@ def update_shift(shift_id):
         
         if data['status'] == 'confirmed':
             shift.confirmed_by = current_user_id
-            shift.confirmed_at = datetime.utcnow()
+            shift.confirmed_at = datetime.now(timezone.utc)
         
         # Log the change
         conf = ShiftConfirmation(
@@ -343,7 +368,7 @@ def update_shift(shift_id):
     return jsonify(shift.to_dict())
 
 @app.route('/api/shifts/<int:shift_id>', methods=['DELETE'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def delete_shift(shift_id):
     current_user_id = get_jwt_identity()
     user = User.query.get(current_user_id)
@@ -372,7 +397,7 @@ def delete_shift(shift_id):
 # ═══════════════════════════════════════════════════════════
 
 @app.route('/api/stats/my', methods=['GET'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def get_my_stats():
     current_user_id = get_jwt_identity()
     
@@ -440,7 +465,7 @@ def get_team_stats():
             'position': emp.position,
             'shifts_count': len(user_shifts),
             'total_hours': round(total_hours, 1),
-            'max_hours': emp.max_weekly_hours * 2,  # 2 weeks
+            'max_hours': emp.max_weekly_hours * 2,
             'workload_percent': min(100, round((total_hours / (emp.max_weekly_hours * 2)) * 100, 1))
         })
     
@@ -451,7 +476,7 @@ def get_team_stats():
 # ═══════════════════════════════════════════════════════════
 
 @app.route('/api/export/my', methods=['GET'])
-@jwt_required()
+@jwt_required(locations=["headers"])
 def export_my_schedule():
     current_user_id = get_jwt_identity()
     start_date = request.args.get('start_date')
@@ -491,7 +516,7 @@ def export_my_schedule():
     }
 
 # ═══════════════════════════════════════════════════════════
-# STATIC FILES (для разработки)
+# STATIC FILES
 # ═══════════════════════════════════════════════════════════
 
 @app.route('/')
@@ -515,14 +540,8 @@ def server_error(e):
     return jsonify({'error': 'Internal server error'}), 500
 
 # ═══════════════════════════════════════════════════════════
-# INITIALIZATION
+# MAIN
 # ═══════════════════════════════════════════════════════════
 
-def init_db():
-    with app.app_context():
-        db.create_all()
-        print("Database initialized!")
-
 if __name__ == '__main__':
-    init_db()
     app.run(debug=True, host='0.0.0.0', port=5000)

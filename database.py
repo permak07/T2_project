@@ -23,9 +23,27 @@ class User(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     last_login = db.Column(db.DateTime)
     
-    # Relationships
+    # Relationships - ИСПРАВЛЕНО: явно указан foreign_keys
     employee = db.relationship('Employee', backref='user', uselist=False)
-    shifts = db.relationship('Shift', backref='user', lazy='dynamic')
+    shifts = db.relationship(
+        'Shift', 
+        backref='user', 
+        lazy='dynamic',
+        foreign_keys='Shift.user_id'  # <-- Явно указано, что связь через user_id
+    )
+    # Дополнительные relationships для created_by и confirmed_by
+    created_shifts = db.relationship(
+        'Shift',
+        backref='creator_user',
+        lazy='dynamic',
+        foreign_keys='Shift.created_by'
+    )
+    confirmed_shifts = db.relationship(
+        'Shift',
+        backref='confirmer_user',
+        lazy='dynamic',
+        foreign_keys='Shift.confirmed_by'
+    )
     
     def to_dict(self):
         return {
@@ -113,10 +131,9 @@ class Shift(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relationships
+    # Relationships - ИСПРАВЛЕНО: убраны дублирующие backref для creator/confirmer
     confirmations = db.relationship('ShiftConfirmation', backref='shift', lazy='dynamic')
-    creator = db.relationship('User', foreign_keys=[created_by], uselist=False)
-    confirmer = db.relationship('User', foreign_keys=[confirmed_by], uselist=False)
+    # creator/confirmer теперь через backref из User (creator_user/confirmer_user)
     
     @property
     def duration_hours(self):
