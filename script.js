@@ -19,7 +19,8 @@ const SF = {
         editingShift: null,
         isManager: false,
         isAdmin: false,
-        teamData: []
+        teamData: [],
+        teamShifts: [],
     },
 
     config: {
@@ -100,9 +101,9 @@ const SF = {
 
     async quickLogin(role) {
         const credentials = {
-            admin: { email: 'admin@shiftflow.ru', password: 'password123' },
-            manager: { email: 'manager.it@shiftflow.ru', password: 'password123' },
-            employee: { email: 'employee1@shiftflow.ru', password: 'password123' }
+            admin: { email: 'admin@shiftflow.com', password: 'admin123' },
+            manager: { email: 'manager@shiftflow.com', password: 'manager123' },
+            employee: { email: 'employee@shiftflow.com', password: 'employee123' }
         };
 
         const cred = credentials[role];
@@ -239,7 +240,19 @@ const SF = {
         try {
             const start = this.formatDate(new Date());
             const end = this.formatDate(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
-            this.state.teamData = await this.api(`/stats/team?start_date=${start}&end_date=${end}`);
+
+            // Получаем статистику (список сотрудников)
+            const teamStats = await this.api(`/stats/team?start_date=${start}&end_date=${end}`);
+            this.state.teamData = teamStats;  // для статистики и списка сотрудников
+
+            // Загружаем смены для каждого сотрудника
+            const allShifts = [];
+            for (const member of teamStats) {
+                const shifts = await this.api(`/shifts?user_id=${member.user_id}&start_date=${start}&end_date=${end}`);
+                allShifts.push(...shifts.map(s => ({ ...s, user_id: member.user_id, user_name: member.full_name })));
+            }
+            this.state.teamShifts = allShifts;
+
             this.renderTeamGrid();
         } catch (err) {
             console.error('Failed to load team:', err);
@@ -363,55 +376,55 @@ const SF = {
             return d;
         });
 
-        // Header (same as personal)
+        // Заголовок такой же, как в личном графике
         let html = '<div class="sg-header" style="grid-template-columns: 160px repeat(14, 1fr);">';
         html += '<div class="sg-head-name">Сотрудник</div>';
-        days.forEach((day, idx) => {
+        days.forEach(day => {
             const isToday = this.isSameDay(day, new Date());
             const isWeekend = day.getDay() === 0 || day.getDay() === 6;
             const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
             html += `
-        <div class="sg-head-day ${isToday ? 'is-today' : ''} ${isWeekend ? 'is-wknd' : ''}">
-          <span class="hd-num">${day.getDate()}</span>
-          <span class="hd-wd">${dayNames[day.getDay()]}</span>
-        </div>
-      `;
+            <div class="sg-head-day ${isToday ? 'is-today' : ''} ${isWeekend ? 'is-wknd' : ''}">
+                <span class="hd-num">${day.getDate()}</span>
+                <span class="hd-wd">${dayNames[day.getDay()]}</span>
+            </div>
+        `;
         });
         html += '</div>';
 
-        // Team rows
+        // Для каждого сотрудника
         this.state.teamData.forEach(member => {
             html += `<div class="sg-row" style="grid-template-columns: 160px repeat(14, 1fr);">`;
             html += `
-        <div class="sg-name-cell">
-          <div class="sg-avatar">${this.getInitials(member.full_name)}</div>
-          <div>
-            <div class="sg-uname">${member.full_name}</div>
-            <div class="sg-udept">${member.position}</div>
-          </div>
-        </div>
-      `;
+            <div class="sg-name-cell">
+                <div class="sg-avatar">${this.getInitials(member.full_name)}</div>
+                <div>
+                    <div class="sg-uname">${member.full_name}</div>
+                    <div class="sg-udept">${member.position}</div>
+                </div>
+            </div>
+        `;
 
             days.forEach(day => {
                 const dateStr = this.formatDate(day);
+                const dayShifts = this.state.teamShifts.filter(s => s.user_id === member.user_id && s.shift_date === dateStr);
                 const isToday = this.isSameDay(day, new Date());
                 const isWeekend = day.getDay() === 0 || day.getDay() === 6;
 
-                // Mock shift data for demo (in real app, fetch from API)
-                const hasShift = Math.random() > 0.5;
-                const shiftType = ['morning', 'day', 'evening', 'remote'][Math.floor(Math.random() * 4)];
-
                 html += `<div class="sg-cell ${isToday ? 'is-today' : ''} ${isWeekend ? 'is-wknd' : ''}" onclick="SF.openShiftModal('${dateStr}', ${member.user_id})">`;
 
-                if (hasShift) {
-                    const type = this.config.shiftTypes[shiftType];
-                    html += `
-            <div class="sblock ${shiftType}">
-              <div>${type.label}</div>
-              <div class="sb-time">${type.start}-${type.end}</div>
-              <button class="confirm-btn" onclick="event.stopPropagation(); SF.confirmShift(${member.user_id})">✓</button>
-            </div>
-          `;
+                if (dayShifts.length > 0) {
+                    dayShifts.forEach(shift => {
+                        const type = this.config.shiftTypes[shift.shift_type] || this.config.shiftTypes.custom;
+                        html += `
+                        <div class="sblock ${shift.shift_type}" onclick="event.stopPropagation(); SF.editShift(${shift.id})">
+                            <div>${type.label}</div>
+                            <div class="sb-time">${shift.start_time}-${shift.end_time}</div>
+                            ${shift.status !== 'confirmed' ? `<div class="sblock-status ${shift.status}"></div>` : ''}
+                            ${this.state.isManager ? `<button class="confirm-btn" onclick="event.stopPropagation(); SF.confirmShift(${shift.id})">✓</button>` : ''}
+                        </div>
+                    `;
+                    });
                 } else {
                     html += '<div class="add-hint">+</div>';
                 }
@@ -424,27 +437,27 @@ const SF = {
 
         grid.innerHTML = html;
 
-        // Update team stats
+        // Обновление статистики команды (как было, только берём из teamData)
         const statsContainer = document.getElementById('teamStatPills');
         const totalHours = this.state.teamData.reduce((sum, m) => sum + m.total_hours, 0);
-        const avgLoad = Math.round(this.state.teamData.reduce((sum, m) => sum + m.workload_percent, 0) / this.state.teamData.length);
+        const avgLoad = this.state.teamData.length ? Math.round(this.state.teamData.reduce((sum, m) => sum + m.workload_percent, 0) / this.state.teamData.length) : 0;
 
         statsContainer.innerHTML = `
-      <div class="spill">
-        <span class="spill-icon" style="background:${this.config.shiftTypes.day.color}"></span>
-        <span class="spill-val">${this.state.teamData.length}</span>
-        <span class="spill-label">сотрудников</span>
-      </div>
-      <div class="spill">
-        <span class="spill-icon" style="background:${this.config.shiftTypes.evening.color}"></span>
-        <span class="spill-val">${Math.round(totalHours)}ч</span>
-        <span class="spill-label">всего часов</span>
-      </div>
-      <div class="spill">
-        <span class="spill-icon" style="background:${avgLoad > 80 ? '#ef4444' : '#10b981'}"></span>
-        <span class="spill-val">${avgLoad}%</span>
-        <span class="spill-label">средняя загрузка</span>
-      </div>
+        <div class="spill">
+            <span class="spill-icon" style="background:${this.config.shiftTypes.day.color}"></span>
+            <span class="spill-val">${this.state.teamData.length}</span>
+            <span class="spill-label">сотрудников</span>
+        </div>
+        <div class="spill">
+            <span class="spill-icon" style="background:${this.config.shiftTypes.evening.color}"></span>
+            <span class="spill-val">${Math.round(totalHours)}ч</span>
+            <span class="spill-label">всего часов</span>
+        </div>
+        <div class="spill">
+            <span class="spill-icon" style="background:${avgLoad > 80 ? '#ef4444' : '#10b981'}"></span>
+            <span class="spill-val">${avgLoad}%</span>
+            <span class="spill-label">средняя загрузка</span>
+        </div>
     `;
     },
 
@@ -624,11 +637,18 @@ const SF = {
         }
     },
 
-    async confirmShift(userId) {
+    async confirmShift(shiftId) {
         try {
-            // In real implementation, this would update shift status
+            await this.api(`/shifts/${shiftId}`, {
+                method: 'PUT',
+                body: { status: 'confirmed' }
+            });
             this.toast('Смена утверждена', 'success');
-            await this.loadTeam();
+            await this.loadTeam();  // перезагружаем данные команды
+            if (this.state.currentView === 'schedule') {
+                await this.loadMyShifts();
+                this.renderMySchedule();
+            }
         } catch (err) {
             this.toast(err.message, 'error');
         }
