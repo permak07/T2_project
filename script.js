@@ -746,9 +746,9 @@ const SF = {
     },
 
     exportTeam() {
-        let csv = 'Сотрудник,Должность,Смены,Часы,Загрузка';
+        let csv = 'Employee,Position,Shifts,Hours,Load%';
         this.state.teamData.forEach(m => {
-            csv += `"${m.full_name}","${m.position}",${m.shifts_count},${m.total_hours},${m.workload_percent}%
+            csv += `"${m.full_name}","${m.position}",${m.shifts_count},${m.total_hours},${m.workload_percent}
 `;
         });
         this.downloadText(csv, 'team_schedule.csv');
