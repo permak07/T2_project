@@ -224,7 +224,7 @@ def create_shift():
 
     target_user_id = data.get('user_id', current_user_id)
 
-    # Проверка прав
+    # Права доступа
     if user.role == 'employee' and target_user_id != current_user_id:
         return jsonify({'error': 'Cannot create shifts for others'}), 403
 
@@ -259,9 +259,15 @@ def create_shift():
             if max(start_dt, s_start) < min(end_dt, s_end):
                 return jsonify({'error': 'Shift overlaps with existing shift'}), 409
 
+    # Определение department_id
+    department_id = data.get('department_id')
+    if not department_id:
+        emp = Employee.query.filter_by(user_id=target_user_id).first()
+        department_id = emp.department_id if emp else None
+
     shift = Shift(
         user_id=target_user_id,
-        department_id=data.get('department_id'),
+        department_id=department_id,
         shift_date=shift_date,
         start_time=start_time,
         end_time=end_time,

@@ -232,6 +232,8 @@ const SF = {
         days.forEach(day => {
             const dateStr = this.formatDate(day);
             const dayShifts = this.state.shifts.filter(s => s.shift_date === dateStr);
+            // Сортируем по времени начала
+            dayShifts.sort((a, b) => a.start_time.localeCompare(b.start_time));
             const isToday = this.isSameDay(day, new Date());
             const isWeekend = day.getDay()===0||day.getDay()===6;
             html += `<div class="sg-cell ${isToday?'is-today':''} ${isWeekend?'is-wknd':''}" onclick="SF.openShiftModal('${dateStr}')">`;
@@ -268,6 +270,8 @@ const SF = {
             days.forEach(day => {
                 const dateStr = this.formatDate(day);
                 const dayShifts = (member.shifts || []).filter(s => s.shift_date === dateStr);
+                // Сортируем по времени
+                dayShifts.sort((a, b) => a.start_time.localeCompare(b.start_time));
                 const isToday = this.isSameDay(day, new Date());
                 const isWeekend = day.getDay()===0||day.getDay()===6;
                 html += `<div class="sg-cell ${isToday?'is-today':''} ${isWeekend?'is-wknd':''}" onclick="SF.openShiftModal('${dateStr}', ${member.user_id})">`;
@@ -348,7 +352,6 @@ const SF = {
         document.getElementById('shiftModalTitle').textContent = 'Добавить смену';
 
         const empWrap = document.getElementById('smEmployeeWrap');
-        // Менеджер всегда видит список сотрудников
         if (this.state.isManager) {
             empWrap.style.display = 'flex';
             this.populateEmployeeSelect(userId);
