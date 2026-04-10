@@ -11,7 +11,7 @@ db = SQLAlchemy()
 
 class User(db.Model):
     __tablename__ = 'users'
-    
+
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
@@ -22,11 +22,13 @@ class User(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     last_login = db.Column(db.DateTime)
-    
+
     # Relationships
     employee = db.relationship('Employee', backref='user', uselist=False)
-    shifts = db.relationship('Shift', backref='user', lazy='dynamic')
-    
+    # ✅ Явно указываем, какой внешний ключ использовать для связи "мои смены"
+    shifts = db.relationship('Shift', backref='user', lazy='dynamic',
+                             foreign_keys='Shift.user_id')
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -43,18 +45,18 @@ class User(db.Model):
 
 class Department(db.Model):
     __tablename__ = 'departments'
-    
+
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), unique=True, nullable=False)
     code = db.Column(db.String(20), unique=True)
     color = db.Column(db.String(7), default='#6366f1')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     employees = db.relationship('Employee', backref='department', lazy='dynamic')
     shifts = db.relationship('Shift', backref='department', lazy='dynamic')
-    
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -65,7 +67,7 @@ class Department(db.Model):
 
 class Employee(db.Model):
     __tablename__ = 'employees'
-    
+
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=False)
     department_id = db.Column(db.Integer, db.ForeignKey('departments.id'))
@@ -77,7 +79,7 @@ class Employee(db.Model):
     hire_date = db.Column(db.Date)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -93,40 +95,39 @@ class Employee(db.Model):
 
 class Shift(db.Model):
     __tablename__ = 'shifts'
-    
+
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
     department_id = db.Column(db.Integer, db.ForeignKey('departments.id'), index=True)
-    
+
     shift_date = db.Column(db.Date, nullable=False, index=True)
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
-    
-    shift_type = db.Column(db.String(20))  # morning, day, evening, night, remote, dayoff, custom
-    status = db.Column(db.String(20), default='planned')  # planned, pending, confirmed, rejected, completed, cancelled
-    
+
+    shift_type = db.Column(db.String(20))
+    status = db.Column(db.String(20), default='planned')
+
     note = db.Column(db.Text)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
     confirmed_by = db.Column(db.Integer, db.ForeignKey('users.id'))
     confirmed_at = db.Column(db.DateTime)
-    
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     confirmations = db.relationship('ShiftConfirmation', backref='shift', lazy='dynamic')
     creator = db.relationship('User', foreign_keys=[created_by], uselist=False)
     confirmer = db.relationship('User', foreign_keys=[confirmed_by], uselist=False)
-    
+
     @property
     def duration_hours(self):
-        """Calculate shift duration in hours"""
         start = datetime.combine(self.shift_date, self.start_time)
         end = datetime.combine(self.shift_date, self.end_time)
-        if end < start:  # Night shift crosses midnight
+        if end < start:
             end += timedelta(days=1)
         return (end - start).total_seconds() / 3600
-    
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -149,17 +150,16 @@ class Shift(db.Model):
 
 class ShiftConfirmation(db.Model):
     __tablename__ = 'shift_confirmations'
-    
+
     id = db.Column(db.Integer, primary_key=True)
     shift_id = db.Column(db.Integer, db.ForeignKey('shifts.id'), nullable=False, index=True)
-    action = db.Column(db.String(20), nullable=False)  # created, updated, confirmed, rejected, cancelled
+    action = db.Column(db.String(20), nullable=False)
     performed_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     performed_at = db.Column(db.DateTime, default=datetime.utcnow)
     comment = db.Column(db.Text)
-    
-    # Relationships
+
     performer = db.relationship('User', foreign_keys=[performed_by], uselist=False)
-    
+
     def to_dict(self):
         return {
             'id': self.id,

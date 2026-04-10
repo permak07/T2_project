@@ -2,22 +2,45 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ShiftFlow</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>ShiftFlow – график смен</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* дополнительные стили для отчётов, если не попали в style.css */
+    .charts-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+    }
+    .chart-card h4 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+    @media (max-width: 768px) {
+      .charts-container { grid-template-columns: 1fr; }
+    }
+    /* улучшенная мобильная сетка */
+    @media (max-width: 480px) {
+      .sg-cell { min-height: 44px; }
+      .sblock { font-size: 0.6rem; padding: 0.2rem; }
+    }
+  </style>
 </head>
 <body>
 
-<!-- Cursor -->
-<div id="cursorDot"></div>
-<div id="cursorRing"></div>
-<!-- Ambient glow following cursor -->
-<div id="ambientGlow"></div>
-
-<!-- ══════════════ LOGIN ══════════════ -->
+<!-- ========== LOGIN SCREEN ========== -->
 <div id="loginScreen">
   <canvas id="auroraCanvas"></canvas>
   <div class="login-wrap">
@@ -57,7 +80,7 @@
   </div>
 </div>
 
-<!-- ══════════════ APP ══════════════ -->
+<!-- ========== MAIN APP ========== -->
 <div id="appShell" class="hidden">
 
   <!-- Navigation -->
@@ -70,19 +93,19 @@
       <div class="nav-tabs" id="navTabs">
         <button class="ntab active" data-view="schedule">
           <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M6 1v4M14 1v4M2 8h16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          График
+          <span>График</span>
         </button>
         <button class="ntab" data-view="team" id="tabTeam" style="display:none">
           <svg viewBox="0 0 20 20" fill="none"><path d="M14 17v-1.5A3.5 3.5 0 0 0 10.5 12h-5A3.5 3.5 0 0 0 2 15.5V17M18 17v-1.5a3.5 3.5 0 0 0-2.5-3.36M13 3.13a3.5 3.5 0 0 1 0 6.74M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          Команда
+          <span>Команда</span>
         </button>
         <button class="ntab" data-view="admin" id="tabAdmin" style="display:none">
           <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3.5" stroke="currentColor" stroke-width="1.4"/><path d="M3 17c0-3.3 3.1-6 7-6s7 2.7 7 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          Сотрудники
+          <span>Сотрудники</span>
         </button>
         <button class="ntab" data-view="reports" id="tabReports" style="display:none">
           <svg viewBox="0 0 20 20" fill="none"><path d="M4 14v2M8 10v6M12 12v4M16 6v10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          Отчёты
+          <span>Отчёты</span>
         </button>
       </div>
     </div>
@@ -98,12 +121,12 @@
     </div>
   </nav>
 
-  <!-- ── VIEW: MY SCHEDULE ── -->
+  <!-- VIEW: MY SCHEDULE -->
   <section id="viewSchedule" class="view active">
     <div class="view-head">
       <div>
-        <h2 class="view-title" id="scheduleTitle">Мой график</h2>
-        <p class="view-hint">Планируйте смены на ближайшие 2 недели</p>
+        <h2 class="view-title">Мой график</h2>
+        <p class="view-hint">Планируйте смены на выбранный период</p>
       </div>
       <div class="view-head-actions">
         <div class="mode-group">
@@ -113,19 +136,17 @@
         </div>
         <button class="btn-ghost" onclick="SF.exportMy()">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 13V3M6 9l4 4 4-4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Экспорт
+          <span>Экспорт</span>
         </button>
         <button class="btn-primary" onclick="SF.openShiftModal()">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          Добавить смену
+          <span>Добавить</span>
         </button>
       </div>
     </div>
 
-    <!-- Summary pills -->
     <div class="stat-pills" id="myStatPills"></div>
 
-    <!-- Legend -->
     <div class="legend-row">
       <div class="legend-item"><span class="leg morning"></span>Утро 06–14</div>
       <div class="legend-item"><span class="leg day"></span>День 08–17</div>
@@ -134,18 +155,17 @@
       <div class="legend-item"><span class="leg dayoff"></span>Выходной</div>
     </div>
 
-    <!-- Schedule grid -->
-    <div class="grid-outer" id="myGridOuter">
+    <div class="grid-outer">
       <div id="myGrid" class="sched-grid"></div>
     </div>
   </section>
 
-  <!-- ── VIEW: TEAM ── -->
+  <!-- VIEW: TEAM -->
   <section id="viewTeam" class="view">
     <div class="view-head">
       <div>
         <h2 class="view-title">Команда</h2>
-        <p class="view-hint" id="teamHint">График подразделения</p>
+        <p class="view-hint">График подразделения</p>
       </div>
       <div class="view-head-actions">
         <select class="sel-dept" id="deptFilter" onchange="SF.loadTeam()">
@@ -153,21 +173,19 @@
         </select>
         <button class="btn-ghost" onclick="SF.exportTeam()">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 13V3M6 9l4 4 4-4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Экспорт
+          <span>Экспорт</span>
         </button>
       </div>
     </div>
 
-    <!-- Team stats -->
     <div class="stat-pills" id="teamStatPills"></div>
 
-    <!-- Team grid -->
-    <div class="grid-outer" id="teamGridOuter">
+    <div class="grid-outer">
       <div id="teamGrid" class="sched-grid team-sched"></div>
     </div>
   </section>
 
-  <!-- ── VIEW: ADMIN ── -->
+  <!-- VIEW: ADMIN (USERS) -->
   <section id="viewAdmin" class="view">
     <div class="view-head">
       <div>
@@ -178,7 +196,7 @@
         <input class="search-field" id="userSearch" type="text" placeholder="Поиск..." oninput="SF.filterUsers()">
         <button class="btn-primary" onclick="SF.openUserModal()">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          Добавить
+          <span>Добавить</span>
         </button>
       </div>
     </div>
@@ -192,32 +210,40 @@
     </div>
   </section>
 
-
-  <!-- ── VIEW: REPORTS ── -->
+  <!-- VIEW: REPORTS -->
   <section id="viewReports" class="view">
     <div class="view-head">
       <div>
         <h2 class="view-title">Отчёты</h2>
-        <p class="view-hint">Аналитика рабочего времени — план / факт</p>
+        <p class="view-hint">Аналитика рабочего времени</p>
       </div>
       <div class="view-head-actions">
         <select class="sel-dept" id="reportPeriod" onchange="SF.renderReports()">
-          <option value="week">Эта неделя</option>
+          <option value="week">Неделя</option>
           <option value="2week" selected>2 недели</option>
           <option value="month">Месяц</option>
         </select>
         <button class="btn-ghost" onclick="SF.exportReport()">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 13V3M6 9l4 4 4-4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Скачать отчёт
+          <span>Скачать</span>
         </button>
       </div>
     </div>
-    <div id="reportContent"></div>
+    <div class="charts-container">
+      <div class="chart-card">
+        <h4>Часы по дням</h4>
+        <canvas id="reportChart1" width="400" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Часы по сотрудникам</h4>
+        <canvas id="reportChart2" width="400" height="200"></canvas>
+      </div>
+    </div>
   </section>
 
 </div><!-- #appShell -->
 
-<!-- ══════════════ SHIFT MODAL ══════════════ -->
+<!-- ========== SHIFT MODAL ========== -->
 <div id="shiftOverlay" class="overlay" onclick="SF.closeShiftModal()"></div>
 <div id="shiftModal" class="modal">
   <div class="modal-top">
@@ -228,8 +254,6 @@
   </div>
   <div class="modal-body">
     <input type="hidden" id="smId">
-    <input type="hidden" id="smUserId">
-
     <div class="field-row">
       <div class="field-group">
         <label>Дата</label>
@@ -247,7 +271,6 @@
         </select>
       </div>
     </div>
-
     <div class="field-row" id="smTimeRow">
       <div class="field-group">
         <label>Начало</label>
@@ -258,19 +281,15 @@
         <input type="time" id="smEnd" value="17:00" oninput="SF.updatePreview()">
       </div>
     </div>
-
     <div class="field-group" id="smEmployeeWrap" style="display:none">
       <label>Сотрудник</label>
       <select id="smEmployee"></select>
     </div>
-
     <div class="field-group">
       <label>Комментарий</label>
       <input type="text" id="smNote" placeholder="Необязательно...">
     </div>
-
-    <!-- Preview -->
-    <div class="shift-preview" id="smPreview">
+    <div class="shift-preview">
       <div class="preview-color" id="pvColor"></div>
       <div>
         <div class="preview-type" id="pvType">День</div>
@@ -287,7 +306,7 @@
   </div>
 </div>
 
-<!-- ══════════════ USER MODAL ══════════════ -->
+<!-- ========== USER MODAL ========== -->
 <div id="userOverlay" class="overlay" onclick="SF.closeUserModal()"></div>
 <div id="userModal" class="modal">
   <div class="modal-top">
@@ -324,8 +343,9 @@
 <!-- Toasts -->
 <div id="toasts"></div>
 
+<!-- Scripts -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
