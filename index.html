@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShiftFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursorDot"></div>
+<div id="cursorRing"></div>
+<!-- Ambient glow following cursor -->
+<div id="ambientGlow"></div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="loginScreen">
+  <canvas id="auroraCanvas"></canvas>
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="brand-gem"></div>
+      <span>ShiftFlow</span>
+    </div>
+    <div class="login-card">
+      <h1 class="login-title">Войти в систему</h1>
+      <p class="login-sub">Управление рабочими сменами</p>
+
+      <div class="quick-btns">
+        <button class="qbtn" onclick="SF.quickLogin('admin')">
+          <span class="qbtn-role admin">A</span>Администратор
+        </button>
+        <button class="qbtn" onclick="SF.quickLogin('manager')">
+          <span class="qbtn-role manager">M</span>Менеджер
+        </button>
+        <button class="qbtn" onclick="SF.quickLogin('employee')">
+          <span class="qbtn-role employee">E</span>Сотрудник
+        </button>
+      </div>
+
+      <div class="or-divider"><span>или</span></div>
+
+      <form id="loginForm" onsubmit="SF.doLogin(event)">
+        <div class="field">
+          <input type="email" id="loginEmail" placeholder="email@company.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <input type="password" id="loginPw" placeholder="Пароль" autocomplete="current-password">
+        </div>
+        <p class="form-err" id="loginErr"></p>
+        <button type="submit" class="btn-submit" id="loginBtn">Войти</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="appShell" class="hidden">
+
+  <!-- Navigation -->
+  <nav id="appNav">
+    <div class="nav-left">
+      <div class="nav-brand">
+        <div class="brand-gem small"></div>
+        <span>ShiftFlow</span>
+      </div>
+      <div class="nav-tabs" id="navTabs">
+        <button class="ntab active" data-view="schedule">
+          <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M6 1v4M14 1v4M2 8h16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          График
+        </button>
+        <button class="ntab" data-view="team" id="tabTeam" style="display:none">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M14 17v-1.5A3.5 3.5 0 0 0 10.5 12h-5A3.5 3.5 0 0 0 2 15.5V17M18 17v-1.5a3.5 3.5 0 0 0-2.5-3.36M13 3.13a3.5 3.5 0 0 1 0 6.74M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          Команда
+        </button>
+        <button class="ntab" data-view="admin" id="tabAdmin" style="display:none">
+          <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3.5" stroke="currentColor" stroke-width="1.4"/><path d="M3 17c0-3.3 3.1-6 7-6s7 2.7 7 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          Сотрудники
+        </button>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="nav-user-info">
+        <span id="navName">—</span>
+        <span class="nav-role-badge" id="navRole">—</span>
+      </div>
+      <button class="nav-avatar" id="navAvatar">JD</button>
+      <button class="nav-logout" onclick="SF.logout()" title="Выйти">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M13 14l3-4-3-4M16 10H7M7 17H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── VIEW: MY SCHEDULE ── -->
+  <section id="viewSchedule" class="view active">
+    <div class="view-head">
+      <div>
+        <h2 class="view-title" id="scheduleTitle">Мой график</h2>
+        <p class="view-hint">Планируйте смены на ближайшие 2 недели</p>
+      </div>
+      <div class="view-head-actions">
+        <button class="btn-ghost" onclick="SF.exportMy()">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 13V3M6 9l4 4 4-4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Экспорт
+        </button>
+        <button class="btn-primary" onclick="SF.openShiftModal()">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Добавить смену
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary pills -->
+    <div class="stat-pills" id="myStatPills"></div>
+
+    <!-- Legend -->
+    <div class="legend-row">
+      <div class="legend-item"><span class="leg morning"></span>Утро 06–14</div>
+      <div class="legend-item"><span class="leg day"></span>День 08–17</div>
+      <div class="legend-item"><span class="leg evening"></span>Вечер 14–22</div>
+      <div class="legend-item"><span class="leg remote"></span>Удалённо</div>
+      <div class="legend-item"><span class="leg dayoff"></span>Выходной</div>
+    </div>
+
+    <!-- Schedule grid -->
+    <div class="grid-outer" id="myGridOuter">
+      <div id="myGrid" class="sched-grid"></div>
+    </div>
+  </section>
+
+  <!-- ── VIEW: TEAM ── -->
+  <section id="viewTeam" class="view">
+    <div class="view-head">
+      <div>
+        <h2 class="view-title">Команда</h2>
+        <p class="view-hint" id="teamHint">График подразделения</p>
+      </div>
+      <div class="view-head-actions">
+        <select class="sel-dept" id="deptFilter" onchange="SF.loadTeam()">
+          <option value="all">Все отделы</option>
+        </select>
+        <button class="btn-ghost" onclick="SF.exportTeam()">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 13V3M6 9l4 4 4-4M3 14v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Экспорт
+        </button>
+      </div>
+    </div>
+
+    <!-- Team stats -->
+    <div class="stat-pills" id="teamStatPills"></div>
+
+    <!-- Team grid -->
+    <div class="grid-outer" id="teamGridOuter">
+      <div id="teamGrid" class="sched-grid team-sched"></div>
+    </div>
+  </section>
+
+  <!-- ── VIEW: ADMIN ── -->
+  <section id="viewAdmin" class="view">
+    <div class="view-head">
+      <div>
+        <h2 class="view-title">Сотрудники</h2>
+        <p class="view-hint">Управление пользователями</p>
+      </div>
+      <div class="view-head-actions">
+        <input class="search-field" id="userSearch" type="text" placeholder="Поиск..." oninput="SF.filterUsers()">
+        <button class="btn-primary" onclick="SF.openUserModal()">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Добавить
+        </button>
+      </div>
+    </div>
+    <div class="users-table-wrap">
+      <table class="users-table">
+        <thead>
+          <tr><th>Сотрудник</th><th>Email</th><th>Роль</th><th>Отдел</th><th></th></tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div><!-- #appShell -->
+
+<!-- ══════════════ SHIFT MODAL ══════════════ -->
+<div id="shiftOverlay" class="overlay" onclick="SF.closeShiftModal()"></div>
+<div id="shiftModal" class="modal">
+  <div class="modal-top">
+    <h3 id="shiftModalTitle">Добавить смену</h3>
+    <button class="modal-x" onclick="SF.closeShiftModal()">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <input type="hidden" id="smId">
+    <input type="hidden" id="smUserId">
+
+    <div class="field-row">
+      <div class="field-group">
+        <label>Дата</label>
+        <input type="date" id="smDate" onchange="SF.updatePreview()">
+      </div>
+      <div class="field-group">
+        <label>Тип смены</label>
+        <select id="smType" onchange="SF.onTypeChange()">
+          <option value="morning">Утро (6:00–14:00)</option>
+          <option value="day" selected>День (8:00–17:00)</option>
+          <option value="evening">Вечер (14:00–22:00)</option>
+          <option value="remote">Удалённо (9:00–18:00)</option>
+          <option value="dayoff">Выходной</option>
+          <option value="custom">Своё время</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row" id="smTimeRow">
+      <div class="field-group">
+        <label>Начало</label>
+        <input type="time" id="smStart" value="08:00" oninput="SF.updatePreview()">
+      </div>
+      <div class="field-group">
+        <label>Конец</label>
+        <input type="time" id="smEnd" value="17:00" oninput="SF.updatePreview()">
+      </div>
+    </div>
+
+    <div class="field-group" id="smEmployeeWrap" style="display:none">
+      <label>Сотрудник</label>
+      <select id="smEmployee"></select>
+    </div>
+
+    <div class="field-group">
+      <label>Комментарий</label>
+      <input type="text" id="smNote" placeholder="Необязательно...">
+    </div>
+
+    <!-- Preview -->
+    <div class="shift-preview" id="smPreview">
+      <div class="preview-color" id="pvColor"></div>
+      <div>
+        <div class="preview-type" id="pvType">День</div>
+        <div class="preview-time" id="pvTime">08:00 – 17:00 · 9ч</div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-danger" id="smDeleteBtn" onclick="SF.deleteShift()" style="display:none">Удалить</button>
+    <div style="margin-left:auto;display:flex;gap:.5rem">
+      <button class="btn-ghost" onclick="SF.closeShiftModal()">Отмена</button>
+      <button class="btn-primary" onclick="SF.saveShift()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ USER MODAL ══════════════ -->
+<div id="userOverlay" class="overlay" onclick="SF.closeUserModal()"></div>
+<div id="userModal" class="modal">
+  <div class="modal-top">
+    <h3>Новый сотрудник</h3>
+    <button class="modal-x" onclick="SF.closeUserModal()">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="field-row">
+      <div class="field-group"><label>Имя</label><input type="text" id="nuName" placeholder="Иван Иванов"></div>
+      <div class="field-group"><label>Email</label><input type="email" id="nuEmail" placeholder="ivan@company.com"></div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label>Роль</label>
+        <select id="nuRole">
+          <option value="employee">Сотрудник</option>
+          <option value="manager">Менеджер</option>
+          <option value="admin">Администратор</option>
+        </select>
+      </div>
+      <div class="field-group"><label>Отдел</label><select id="nuDept"></select></div>
+    </div>
+    <div class="field-group"><label>Пароль</label><input type="password" id="nuPw" placeholder="Минимум 6 символов"></div>
+    <p class="form-err" id="nuErr"></p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn-ghost" onclick="SF.closeUserModal()">Отмена</button>
+    <button class="btn-primary" onclick="SF.saveUser()" style="margin-left:auto">Создать</button>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
