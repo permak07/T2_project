@@ -40,6 +40,9 @@
 </head>
 <body>
 
+<!-- ========== GLOBAL 3D BACKGROUND ========== -->
+<canvas id="bgCanvas"></canvas>
+
 <!-- ========== LOGIN SCREEN ========== -->
 <div id="loginScreen">
   <canvas id="auroraCanvas"></canvas>
@@ -345,6 +348,111 @@
 
 <!-- Scripts -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ── Premium 3D Background Scene ─────────────────────────── */
+(function initPremiumBackground() {
+  const canvas = document.getElementById('bgCanvas');
+  if (!canvas || !window.THREE) return;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.z = 55;
+
+  /* Particles */
+  const COUNT = 160;
+  const base = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const palette = [
+    [0.49, 0.23, 0.93],
+    [0.15, 0.39, 0.92],
+    [0.02, 0.71, 0.83],
+    [0.60, 0.36, 0.98]
+  ];
+  for (let i = 0; i < COUNT; i++) {
+    base[i*3]   = (Math.random() - 0.5) * 95;
+    base[i*3+1] = (Math.random() - 0.5) * 68;
+    base[i*3+2] = (Math.random() - 0.5) * 35;
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    colors[i*3] = c[0]; colors[i*3+1] = c[1]; colors[i*3+2] = c[2];
+  }
+
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const pMat = new THREE.PointsMaterial({ size: 0.45, vertexColors: true, transparent: true, opacity: 0.75, sizeAttenuation: true });
+  const particleMesh = new THREE.Points(pGeo, pMat);
+  scene.add(particleMesh);
+
+  /* Connection lines between nearby particles */
+  const lineVerts = [];
+  for (let i = 0; i < COUNT; i++) {
+    for (let j = i + 1; j < COUNT; j++) {
+      const dx = base[i*3] - base[j*3];
+      const dy = base[i*3+1] - base[j*3+1];
+      const dz = base[i*3+2] - base[j*3+2];
+      if (Math.sqrt(dx*dx + dy*dy + dz*dz) < 17) {
+        lineVerts.push(base[i*3], base[i*3+1], base[i*3+2], base[j*3], base[j*3+1], base[j*3+2]);
+      }
+    }
+  }
+  if (lineVerts.length) {
+    const lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineVerts), 3));
+    const lMat = new THREE.LineBasicMaterial({ color: 0x5b21b6, transparent: true, opacity: 0.20 });
+    scene.add(new THREE.LineSegments(lGeo, lMat));
+  }
+
+  /* Floating wireframe geometries */
+  const shapeDefs = [
+    { geo: new THREE.IcosahedronGeometry(12, 1), pos: [24, -5, -18], rot: [0.007, 0.005, 0],    color: 0x7c3aed, opacity: 0.09 },
+    { geo: new THREE.OctahedronGeometry(8, 0),   pos: [-28, 9, -12], rot: [-0.005, 0.008, 0.003], color: 0x06b6d4, opacity: 0.07 },
+    { geo: new THREE.TetrahedronGeometry(6, 0),  pos: [6, 24, -10],  rot: [0.009, -0.006, 0.004], color: 0x2563eb, opacity: 0.06 },
+    { geo: new THREE.IcosahedronGeometry(5, 0),  pos: [-10, -22, -5], rot: [0.004, 0.01, -0.005], color: 0x8b5cf6, opacity: 0.08 }
+  ];
+  const shapeObjects = shapeDefs.map(s => {
+    const edges = new THREE.EdgesGeometry(s.geo);
+    const mat   = new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: s.opacity });
+    const mesh  = new THREE.LineSegments(edges, mat);
+    mesh.position.set(...s.pos);
+    scene.add(mesh);
+    return { mesh, rot: s.rot };
+  });
+
+  /* Mouse parallax */
+  let camTargetX = 0, camTargetY = 0;
+  window.addEventListener('mousemove', e => {
+    camTargetX =  (e.clientX / window.innerWidth  - 0.5) * 7;
+    camTargetY = -(e.clientY / window.innerHeight - 0.5) * 5;
+  });
+
+  const clock = new THREE.Clock();
+  (function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    particleMesh.rotation.y = t * 0.022;
+    particleMesh.rotation.x = Math.sin(t * 0.016) * 0.10;
+    shapeObjects.forEach(({ mesh, rot }) => {
+      mesh.rotation.x += rot[0];
+      mesh.rotation.y += rot[1];
+      mesh.rotation.z += rot[2];
+    });
+    camera.position.x += (camTargetX - camera.position.x) * 0.028;
+    camera.position.y += (camTargetY - camera.position.y) * 0.028;
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+  })();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="script.js"></script>
 </body>

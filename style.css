@@ -748,3 +748,383 @@ textarea { resize:vertical; }
 @media (max-width: 768px) {
     .charts-container { grid-template-columns: 1fr; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   PREMIUM REDESIGN — 3D Background & Glassmorphism v2
+══════════════════════════════════════════════════════════ */
+
+/* ── Global 3D Background Canvas ─────────────────────────── */
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── App shell sits above bg ──────────────────────────────── */
+#appShell {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Navigation — premium glass ───────────────────────────── */
+#appNav {
+  background: rgba(4, 4, 14, 0.72);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-bottom: 1px solid rgba(124, 58, 237, 0.20);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.04),
+    0 8px 40px rgba(0,0,0,0.45),
+    inset 0 0 0 1px rgba(255,255,255,0.025);
+}
+
+/* Nav active tab — neon glow */
+.ntab {
+  transition: all 0.3s cubic-bezier(0.25,1,0.5,1);
+}
+.ntab.active {
+  background: rgba(124,58,237,0.16);
+  color: #c4b5fd;
+  box-shadow:
+    0 0 0 1px rgba(124,58,237,0.30),
+    0 0 18px rgba(124,58,237,0.14),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.ntab:hover {
+  background: rgba(255,255,255,0.055);
+  color: var(--text);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+}
+
+/* Nav avatar — glowing */
+.nav-avatar {
+  box-shadow: 0 0 18px rgba(124,58,237,0.45), 0 2px 10px rgba(0,0,0,0.35);
+  transition: all 0.35s cubic-bezier(0.25,1,0.5,1);
+}
+.nav-avatar:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 28px rgba(124,58,237,0.65), 0 4px 18px rgba(0,0,0,0.45);
+}
+
+/* Brand gem — enhanced glow */
+.brand-gem {
+  box-shadow:
+    0 0 24px rgba(124,58,237,0.55),
+    0 0 50px rgba(6,182,212,0.12),
+    0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* ── Views — more breathing room ──────────────────────────── */
+.view {
+  padding: 2rem 2.5rem;
+  gap: 1.5rem;
+}
+
+/* View-in animation — elevated */
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(18px); filter: blur(4px); }
+  to   { opacity: 1; transform: none;              filter: blur(0); }
+}
+.view.active {
+  animation: viewIn 0.45s cubic-bezier(0.25,1,0.5,1) both;
+}
+
+/* ── View titles — gradient text ──────────────────────────── */
+.view-title {
+  background: linear-gradient(130deg, #f0f0fa 0%, #c4b5fd 45%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 1.65rem;
+  letter-spacing: -0.035em;
+}
+
+/* ── Schedule Grid — glass card ────────────────────────────── */
+.grid-outer {
+  background: rgba(255,255,255,0.022);
+  border: 1px solid rgba(255,255,255,0.075);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    0 8px 40px rgba(0,0,0,0.45),
+    0 0 0 1px rgba(255,255,255,0.025),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  transition:
+    box-shadow 0.4s cubic-bezier(0.25,1,0.5,1),
+    border-color 0.4s cubic-bezier(0.25,1,0.5,1);
+}
+.grid-outer:hover {
+  border-color: rgba(124,58,237,0.18);
+  box-shadow:
+    0 16px 56px rgba(0,0,0,0.55),
+    0 0 0 1px rgba(124,58,237,0.10),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+/* Grid header row — glass */
+.sg-header {
+  background: rgba(255,255,255,0.028);
+  backdrop-filter: blur(8px);
+}
+
+/* Today highlight — more vivid */
+.sg-head-day.is-today {
+  background: rgba(124,58,237,0.10);
+}
+.sg-head-day.is-today .hd-num {
+  color: #c4b5fd;
+  text-shadow: 0 0 12px rgba(124,58,237,0.6);
+}
+.sg-cell.is-today {
+  background: rgba(124,58,237,0.06);
+}
+
+/* ── Shift blocks — premium hover ─────────────────────────── */
+.sblock {
+  transition: transform 0.3s cubic-bezier(0.25,1,0.5,1),
+              box-shadow 0.3s cubic-bezier(0.25,1,0.5,1),
+              filter 0.3s ease;
+}
+.sblock:hover {
+  transform: scale(1.06) translateY(-2px);
+  filter: brightness(1.18) saturate(1.15);
+  z-index: 3;
+}
+.sblock.morning:hover { box-shadow: 0 6px 28px rgba(245,158,11,0.55); }
+.sblock.day:hover     { box-shadow: 0 6px 28px rgba(59,130,246,0.55); }
+.sblock.evening:hover { box-shadow: 0 6px 28px rgba(139,92,246,0.55); }
+.sblock.remote:hover  { box-shadow: 0 6px 28px rgba(16,185,129,0.55); }
+.sblock.custom:hover  { box-shadow: 0 6px 28px rgba(6,182,212,0.55); }
+
+/* ── Stat Pills — premium style ───────────────────────────── */
+.spill {
+  background: rgba(255,255,255,0.042);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.05);
+  transition: all 0.35s cubic-bezier(0.25,1,0.5,1);
+}
+.spill:hover {
+  background: rgba(124,58,237,0.10);
+  border-color: rgba(124,58,237,0.24);
+  box-shadow: 0 6px 28px rgba(0,0,0,0.35), 0 0 20px rgba(124,58,237,0.10);
+  transform: translateY(-1px);
+}
+.spill-val {
+  font-size: 1.05rem;
+  color: #c4b5fd;
+  text-shadow: 0 0 16px rgba(124,58,237,0.5);
+}
+
+/* ── Buttons — neon glow on hover ─────────────────────────── */
+.btn-primary {
+  background: linear-gradient(135deg, var(--p1), #1d4ed8);
+  border: 1px solid rgba(124,58,237,0.35);
+  box-shadow: 0 2px 14px rgba(124,58,237,0.28);
+  transition: all 0.35s cubic-bezier(0.25,1,0.5,1);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #8b5cf6, #2563eb);
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 32px rgba(124,58,237,0.50),
+    0 0 0 1px rgba(124,58,237,0.32),
+    inset 0 1px 0 rgba(255,255,255,0.12);
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, var(--p1), var(--p2));
+  border: 1px solid rgba(124,58,237,0.3);
+  transition: all 0.35s cubic-bezier(0.25,1,0.5,1);
+}
+.btn-submit:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 36px rgba(124,58,237,0.52),
+    0 0 0 1px rgba(124,58,237,0.32);
+}
+
+.btn-ghost {
+  backdrop-filter: blur(8px);
+  transition: all 0.35s cubic-bezier(0.25,1,0.5,1);
+}
+.btn-ghost:hover {
+  background: rgba(255,255,255,0.075);
+  border-color: rgba(255,255,255,0.16);
+  color: var(--text);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+  transform: translateY(-1px);
+}
+
+/* ── Input focus — enhanced glow ──────────────────────────── */
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(124,58,237,0.65);
+  box-shadow:
+    0 0 0 3px rgba(124,58,237,0.18),
+    0 0 24px rgba(124,58,237,0.08);
+  background: rgba(255,255,255,0.08);
+}
+
+/* ── Modal — deep glass ────────────────────────────────────── */
+.modal {
+  background: rgba(5, 5, 18, 0.88);
+  backdrop-filter: blur(36px) saturate(200%);
+  -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(124,58,237,0.18);
+  box-shadow:
+    0 50px 100px rgba(0,0,0,0.80),
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 0 70px rgba(124,58,237,0.07),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.modal-top {
+  border-bottom: 1px solid rgba(124,58,237,0.12);
+}
+.modal-top h3 {
+  background: linear-gradient(120deg, #f0f0fa, #c4b5fd);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.modal-foot {
+  border-top: 1px solid rgba(124,58,237,0.10);
+}
+
+/* Overlay — richer blur */
+.overlay {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* ── Chart Cards — glassmorphism ───────────────────────────── */
+.chart-card {
+  background: rgba(255,255,255,0.028) !important;
+  border: 1px solid rgba(255,255,255,0.07) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  box-shadow: 0 8px 36px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.045) !important;
+  transition: all 0.4s cubic-bezier(0.25,1,0.5,1) !important;
+}
+.chart-card:hover {
+  border-color: rgba(124,58,237,0.18) !important;
+  box-shadow: 0 14px 52px rgba(0,0,0,0.52), 0 0 28px rgba(124,58,237,0.07) !important;
+  transform: translateY(-2px);
+}
+.chart-card h4 {
+  background: linear-gradient(120deg, #f0f0fa, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 1rem !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* ── Admin table — glass wrap ──────────────────────────────── */
+.users-table-wrap {
+  background: rgba(255,255,255,0.022);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 36px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.users-table tr:hover td {
+  background: rgba(124,58,237,0.05);
+}
+
+/* ── Toasts — glass dark ───────────────────────────────────── */
+.toast {
+  background: rgba(6, 6, 22, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow:
+    0 8px 36px rgba(0,0,0,0.65),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.toast.success { border-color: rgba(16,185,129,0.25); }
+.toast.error   { border-color: rgba(239,68,68,0.25); }
+.toast.info    { border-color: rgba(6,182,212,0.20); }
+
+/* ── Login card — deeper glow ──────────────────────────────── */
+.login-card {
+  background: rgba(8, 8, 22, 0.88);
+  border: 1px solid rgba(124,58,237,0.18);
+  box-shadow:
+    0 50px 100px rgba(0,0,0,0.70),
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 0 80px rgba(124,58,237,0.10),
+    inset 0 1px 0 rgba(255,255,255,0.07);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+}
+.login-title {
+  background: linear-gradient(130deg, #f0f0fa 0%, #c4b5fd 60%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 1.55rem;
+}
+
+/* ── Quick login buttons ───────────────────────────────────── */
+.qbtn {
+  border: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(8px);
+  transition: all 0.35s cubic-bezier(0.25,1,0.5,1);
+}
+.qbtn:hover {
+  background: rgba(124,58,237,0.10);
+  border-color: rgba(124,58,237,0.24);
+  color: var(--text);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.25), 0 0 14px rgba(124,58,237,0.08);
+}
+
+/* ── Mode toggle ───────────────────────────────────────────── */
+.mode-group {
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.mode-btn.active {
+  background: rgba(124,58,237,0.20);
+  color: #c4b5fd;
+  box-shadow: 0 0 0 1px rgba(124,58,237,0.20) inset;
+}
+
+/* ── Shift preview in modal ───────────────────────────────── */
+.shift-preview {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(8px);
+  border-radius: 10px;
+}
+
+/* ── Role tags ─────────────────────────────────────────────── */
+.role-tag {
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.role-tag.admin    { border-color: rgba(239,68,68,0.18); }
+.role-tag.manager  { border-color: rgba(124,58,237,0.18); }
+.role-tag.employee { border-color: rgba(59,130,246,0.18); }
+
+/* ── Scrollbar — neon accent ───────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(124,58,237,0.32);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(124,58,237,0.55); }
+
+/* ── Responsive overrides ──────────────────────────────────── */
+@media (max-width: 768px) {
+  .view { padding: 1.2rem 1rem; }
+  .view-title { font-size: 1.4rem; }
+}
+@media (max-width: 480px) {
+  .view { padding: 0.9rem 0.7rem; }
+}
