@@ -1,0 +1,17 @@
+# ShiftFlow - Requirements
+# Python 3.10+ required
+
+# Core Flask
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-CORS==4.0.0
+Flask-JWT-Extended==4.6.0
+
+# Database
+SQLAlchemy==2.0.36
+
+# Security
+Werkzeug==3.0.1
+
+# Production server (optional, for deployment)
+gunicorn==21.2.0
